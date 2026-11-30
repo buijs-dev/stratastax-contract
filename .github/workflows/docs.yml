@@ -1,7 +1,7 @@
 name: Docs
 
-# Lints and bundles the OpenAPI specs and validates the migrations, then asks stratastax-horizon
-# to rebuild docs.stratastax.dev, which bundles the specs and generates the schema docs itself.
+# Lints and bundles the OpenAPI specs and validates the migrations. After a push to main it asks stratastax-website to
+# rebuild; that build bundles the specs from main again and publishes them on stratastax.dev/openapi/.
 on:
   push:
     branches: [ main ]
@@ -39,14 +39,17 @@ jobs:
       - name: Lint and bundle
         run: ./gradlew build --stacktrace
 
-  notify:
+  website:
     needs: verify
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - name: Rebuild docs.stratastax.dev
+      # WEBSITE_DISPATCH_TOKEN: a fine-grained token with Contents read and write on stratastax-website. The built-in
+      # GITHUB_TOKEN cannot dispatch to another repository. Without it the step only warns.
+      - name: Rebuild stratastax.dev
         uses: buijs-dev/ci-templates/.github/actions/notify-repository@main
         with:
-          token: ${{ secrets.DOCS_DISPATCH_TOKEN }}
-          repository: buijs-dev/stratastax-horizon
+          token: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+          repository: buijs-dev/stratastax-website
           event-type: contract-updated
           client-payload: '{"sha": "${{ github.sha }}"}'
